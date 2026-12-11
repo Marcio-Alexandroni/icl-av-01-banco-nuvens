@@ -21,20 +21,16 @@
     painel.setAttribute("aria-label", "Assistente virtual do Banco das Nuvens");
     painel.innerHTML = `
         <header class="chatdemo-topo">
-            <div>
-                <strong>Assistente Banco das Nuvens</strong>
-                <span class="chatdemo-selo">Modo demonstração local</span>
-            </div>
+            <div><strong>Assistente Banco das Nuvens</strong></div>
             <button type="button" data-acao="reiniciar" title="Recomeçar a conversa" aria-label="Recomeçar">↺</button>
             <button type="button" data-acao="fechar" title="Fechar" aria-label="Fechar">×</button>
         </header>
-        <p class="chatdemo-aviso">Simulação local do chatbot: o watsonx Assistant não está conectado.
-            Os tipos de conta vêm do Cloudant e os dados seguem para COS, MQ e Db2.</p>
         <div class="chatdemo-mensagens" role="log" aria-live="polite"></div>
         <form class="chatdemo-entrada" autocomplete="off">
             <input name="texto" placeholder="Digite sua resposta..." aria-label="Sua resposta" maxlength="255" disabled>
             <button type="submit" disabled>Enviar</button>
-        </form>`;
+        </form>
+        <p class="chatdemo-rodape">Chatbot local · watsonx Assistant indisponível</p>`;
 
     document.body.append(lancador, painel);
     const mensagens = painel.querySelector(".chatdemo-mensagens");

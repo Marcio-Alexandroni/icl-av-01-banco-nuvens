@@ -188,7 +188,7 @@ Eles usam recursos próprios (`CLIENTES_TESTE`, `DEV.QUEUE.3`, `banco-nuvens-tes
 - O painel, que mostra dados pessoais, só aceita acesso da própria máquina (`127.0.0.1`).
 - O chatbot deve usar uma credencial do Cloudant **somente leitura** (*Reader*).
 
-**Sem o watsonx Assistant configurado:** se as variáveis `WA_*` ficarem vazias, o site usa um **chatbot de demonstração local** (`site/public/chat-demo.js`). Ele aparece com o selo **"Modo demonstração local"** e um aviso de que o watsonx Assistant não está conectado.
+**Sem o watsonx Assistant configurado:** se as variáveis `WA_*` ficarem vazias, o site usa um **chatbot de demonstração local** (`site/public/chat-demo.js`). O rodapé do chat traz a linha *"Chatbot local · watsonx Assistant indisponível"*.
 - Faz a mesma conversa da ação "Abrir conta" do [guia do chatbot](docs/GUIA-CHATBOT.md): nome, CPF, telefone, endereço e tipo de conta.
 - Os tipos de conta vêm do **Cloudant**, e cada resposta é validada no servidor (`POST /api/chat/validar`) com as mesmas regras da abertura de conta. O CPF também é conferido no Db2, para avisar logo se já existe conta.
 - O botão **Confirmar e enviar documento** tem o mesmo papel do botão `confirmar_abertura` do watsonx: a partir dele, o caminho COS → MQ → consumidor → Db2 é o mesmo.
@@ -198,7 +198,7 @@ Se nenhum chatbot carregar, o botão **Abra sua conta** abre um formulário com 
 
 ## Prints (execução local)
 
-| Chatbot (modo demonstração local) | Protocolo no chat |
+| Chatbot local (sem watsonx Assistant) | Protocolo no chat |
 |---|---|
 | ![Chatbot](docs/img/06-chatbot-demo.png) | ![Protocolo](docs/img/07-chatbot-demo-protocolo.png) |
 
