@@ -1,0 +1,115 @@
+{
+    "openapi": "3.0.3",
+    "info": {
+        "title": "Banco das Nuvens - Tipos de Conta (Cloudant)",
+        "description": "Consulta os tipos de conta (id, descricao e valor mensal) cadastrados no banco tipos_conta do IBM Cloudant.",
+        "version": "1.0.0"
+    },
+    "servers": [
+        {
+            "url": "https://SEU-HOST-CLOUDANT.cloudantnosqldb.appdomain.cloud"
+        }
+    ],
+    "paths": {
+        "/tipos_conta/_all_docs": {
+            "get": {
+                "summary": "Listar tipos de conta",
+                "description": "Retorna todos os tipos de conta cadastrados.",
+                "operationId": "listarTiposConta",
+                "parameters": [
+                    {
+                        "name": "include_docs",
+                        "in": "query",
+                        "required": true,
+                        "description": "Sempre true, para trazer descricao e valor mensal",
+                        "schema": { "type": "boolean", "example": true }
+                    },
+                    {
+                        "name": "Authorization",
+                        "in": "header",
+                        "required": true,
+                        "description": "Token de acesso no formato Bearer (obtido na extensao Cloudant Token)",
+                        "schema": { "type": "string", "example": "Bearer eyJraWQiOiJ..." }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Lista de tipos de conta",
+                        "content": {
+                            "application/json": {
+                                "schema": { "$ref": "#/components/schemas/ListaTiposConta" }
+                            }
+                        }
+                    },
+                    "401": { "description": "Token invalido ou expirado" }
+                }
+            }
+        },
+        "/tipos_conta/{id}": {
+            "get": {
+                "summary": "Buscar tipo de conta por id",
+                "description": "Retorna um tipo de conta. Responde 404 se o id nao existir.",
+                "operationId": "buscarTipoConta",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "description": "Id do tipo de conta",
+                        "schema": { "type": "string", "example": "2" }
+                    },
+                    {
+                        "name": "Authorization",
+                        "in": "header",
+                        "required": true,
+                        "description": "Token de acesso no formato Bearer",
+                        "schema": { "type": "string", "example": "Bearer eyJraWQiOiJ..." }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Tipo de conta encontrado",
+                        "content": {
+                            "application/json": {
+                                "schema": { "$ref": "#/components/schemas/TipoConta" }
+                            }
+                        }
+                    },
+                    "401": { "description": "Token invalido ou expirado" },
+                    "404": { "description": "Tipo de conta nao encontrado" }
+                }
+            }
+        }
+    },
+    "components": {
+        "schemas": {
+            "TipoConta": {
+                "type": "object",
+                "properties": {
+                    "_id": { "type": "string", "description": "Id do tipo de conta", "example": "2" },
+                    "_rev": { "type": "string", "example": "1-6a2c553716bde9e3b82b4974ef4bbdf1" },
+                    "descricao": { "type": "string", "example": "Conta Universitária" },
+                    "valor_mensal": { "type": "number", "example": 4.9 }
+                }
+            },
+            "ListaTiposConta": {
+                "type": "object",
+                "properties": {
+                    "total_rows": { "type": "integer", "example": 4 },
+                    "offset": { "type": "integer", "example": 0 },
+                    "rows": {
+                        "type": "array",
+                        "items": {
+                            "type": "object",
+                            "properties": {
+                                "id": { "type": "string", "example": "2" },
+                                "key": { "type": "string", "example": "2" },
+                                "doc": { "$ref": "#/components/schemas/TipoConta" }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

@@ -1,0 +1,13 @@
+{
+    "generic": [
+        {
+            "response_type": "button",
+            "button_type": "custom_event",
+            "label": "Confirmar e enviar documento",
+            "custom_event_name": "confirmar_abertura",
+            "user_defined": {
+                "acao": "confirmar_abertura"
+            }
+        }
+    ]
+}

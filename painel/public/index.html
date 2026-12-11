@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Painel - Banco das Nuvens</title>
+    <style>
+        :root {
+            --primary: #1769aa;
+            --primary-dark: #0b4775;
+            --dark: #102a43;
+            --text: #486581;
+            --light: #f4f8fb;
+            --border: #d9e2ec;
+            --ok: #127a4d;
+            --erro: #b42318;
+        }
+
+        * { box-sizing: border-box; }
+
+        body {
+            margin: 0;
+            font-family: Arial, Helvetica, sans-serif;
+            background: var(--light);
+            color: var(--dark);
+        }
+
+        header {
+            background: linear-gradient(120deg, var(--primary-dark), var(--primary));
+            color: #fff;
+            padding: 24px 40px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        header h1 { margin: 0; font-size: 22px; }
+        header p { margin: 4px 0 0; opacity: .85; font-size: 14px; }
+
+        button {
+            background: #fff;
+            color: var(--primary-dark);
+            border: 0;
+            border-radius: 8px;
+            padding: 10px 18px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        main { padding: 28px 40px; max-width: 1400px; margin: 0 auto; }
+
+        .resumo { display: flex; gap: 16px; margin-bottom: 24px; flex-wrap: wrap; }
+
+        .card {
+            background: #fff;
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 18px 22px;
+            min-width: 220px;
+        }
+
+        .card small { color: var(--text); text-transform: uppercase; font-size: 12px; letter-spacing: .05em; }
+        .card strong { display: block; font-size: 30px; margin-top: 6px; color: var(--primary-dark); }
+
+        section {
+            background: #fff;
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 20px 22px;
+            margin-bottom: 24px;
+            overflow-x: auto;
+        }
+
+        section h2 { margin: 0 0 14px; font-size: 18px; }
+        section h2 span { color: var(--text); font-weight: normal; font-size: 14px; }
+
+        table { width: 100%; border-collapse: collapse; font-size: 14px; }
+        th { text-align: left; color: var(--text); font-size: 12px; text-transform: uppercase; letter-spacing: .04em; }
+        th, td { padding: 10px 12px; border-bottom: 1px solid var(--border); vertical-align: top; }
+        tr:last-child td { border-bottom: 0; }
+        td.mono { font-family: Menlo, Consolas, monospace; font-size: 12px; }
+
+        a { color: var(--primary); }
+        .ok { color: var(--ok); font-weight: bold; }
+        .falta { color: var(--erro); font-weight: bold; }
+        .vazio { color: var(--text); padding: 12px 0; }
+        #erro { display: none; background: #fdecea; color: var(--erro); border-radius: 8px; padding: 12px 16px; margin-bottom: 20px; }
+    </style>
+</head>
+
+<body>
+    <header>
+        <div>
+            <h1>☁ Banco das Nuvens — Painel de Contas</h1>
+            <p>Clientes cadastrados no Db2 e documentos armazenados no Cloud Object Storage</p>
+        </div>
+        <button id="atualizar">Atualizar</button>
+    </header>
+
+    <main>
+        <div id="erro"></div>
+
+        <div class="resumo">
+            <div class="card"><small>Clientes no Db2</small><strong id="total-clientes">–</strong></div>
+            <div class="card"><small>Arquivos no COS</small><strong id="total-arquivos">–</strong></div>
+            <div class="card"><small>Bucket</small><strong id="bucket" style="font-size:18px">–</strong></div>
+        </div>
+
+        <section>
+            <h2>Clientes cadastrados <span>(Db2)</span></h2>
+            <table>
+                <thead>
+                    <tr>
+                        <th>Nome</th>
+                        <th>CPF</th>
+                        <th>Telefone</th>
+                        <th>Endereço</th>
+                        <th>Tipo de conta</th>
+                        <th>Cadastrado em</th>
+                        <th>Documento</th>
+                    </tr>
+                </thead>
+                <tbody id="clientes"></tbody>
+            </table>
+        </section>
+
+        <section>
+            <h2>Arquivos armazenados <span>(Cloud Object Storage)</span></h2>
+            <table>
+                <thead>
+                    <tr>
+                        <th>Arquivo</th>
+                        <th>Tamanho</th>
+                        <th>Enviado em</th>
+                        <th></th>
+                    </tr>
+                </thead>
+                <tbody id="arquivos"></tbody>
+            </table>
+        </section>
+    </main>
+
+    <script>
+        const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) =>
+            ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+        const data = (d) => new Date(d).toLocaleString("pt-BR");
+        const cpf = (v) => v.replace(/(\d{3})(\d{3})(\d{3})(\d{2})/, "$1.$2.$3-$4");
+        const tel = (v) => v.length === 11
+            ? v.replace(/(\d{2})(\d{5})(\d{4})/, "($1) $2-$3")
+            : v.replace(/(\d{2})(\d{4})(\d{4})/, "($1) $2-$3");
+        const linkArquivo = (chave, texto) =>
+            `<a href="/api/arquivo?chave=${encodeURIComponent(chave)}" target="_blank">${esc(texto)}</a>`;
+
+        async function carregar() {
+            const erro = document.getElementById("erro");
+            erro.style.display = "none";
+            try {
+                const resp = await fetch("/api/dados");
+                const dados = await resp.json();
+                if (!resp.ok) throw new Error(dados.erro || resp.statusText);
+
+                document.getElementById("total-clientes").textContent = dados.clientes.length;
+                document.getElementById("total-arquivos").textContent = dados.arquivos.length;
+                document.getElementById("bucket").textContent = dados.bucket;
+
+                document.getElementById("clientes").innerHTML = dados.clientes.length
+                    ? dados.clientes.map((c) => `
+                        <tr>
+                            <td>${esc(c.nome)}</td>
+                            <td>${esc(cpf(c.cpf))}</td>
+                            <td>${esc(tel(c.telefone))}</td>
+                            <td>${esc(c.endereco)}</td>
+                            <td>${esc(c.tipoConta)}</td>
+                            <td>${esc(data(c.cadastradoEm))}</td>
+                            <td>${c.documentoNoCos ? linkArquivo(c.documento, "ver documento") : '<span class="falta">não encontrado</span>'}</td>
+                        </tr>`).join("")
+                    : '<tr><td colspan="7" class="vazio">Nenhum cliente cadastrado.</td></tr>';
+
+                document.getElementById("arquivos").innerHTML = dados.arquivos.length
+                    ? dados.arquivos.map((a) => `
+                        <tr>
+                            <td class="mono">${esc(a.chave)}</td>
+                            <td>${(a.tamanho / 1024).toFixed(1)} KB</td>
+                            <td>${esc(data(a.modificado))}</td>
+                            <td>${linkArquivo(a.chave, "abrir")}</td>
+                        </tr>`).join("")
+                    : '<tr><td colspan="4" class="vazio">Nenhum arquivo no bucket.</td></tr>';
+            } catch (e) {
+                erro.textContent = "Erro ao carregar os dados: " + e.message;
+                erro.style.display = "block";
+            }
+        }
+
+        document.getElementById("atualizar").addEventListener("click", carregar);
+        carregar();
+    </script>
+</body>
+
+</html>

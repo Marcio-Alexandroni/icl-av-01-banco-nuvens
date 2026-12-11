@@ -1,0 +1,27 @@
+{
+  "name": "banco-das-nuvens",
+  "version": "1.0.0",
+  "description": "AV-ICL-01 - Jornada de abertura de conta no Banco das Nuvens com chatbot e servicos IBM Cloud (Cloudant, MQ, COS, Db2)",
+  "private": true,
+  "scripts": {
+    "setup": "node setup/setup.js",
+    "start": "node site/server.js",
+    "consumidor": "node consumidor/consumidor.js",
+    "painel": "node painel/server.js",
+    "listar": "node painel/listar.js",
+    "test": "node --test --test-concurrency=1 test/validacao.test.js test/integracao.test.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "@ibm-cloud/cloudant": "^0.12.28",
+    "axios": "^1.22.0",
+    "dotenv": "^18.0.10",
+    "express": "^4.22.3",
+    "ibm_db": "^4.1.1",
+    "ibm-cloud-sdk-core": "^5.9.7",
+    "ibm-cos-sdk-v2": "^1.0.1",
+    "multer": "^2.5.0"
+  }
+}
