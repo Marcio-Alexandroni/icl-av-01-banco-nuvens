@@ -199,6 +199,36 @@ test("consumidor: duplicado, mensagem invalida e falha no Db2", async () => {
     }
 });
 
+test("chatbot de demonstracao: valida cada resposta no servidor", async () => {
+    const validar = async (campo, valor) => {
+        const resp = await fetch(`${urlSite}/api/chat/validar`, {
+            method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ campo, valor }),
+        });
+        return { status: resp.status, ...(await resp.json()) };
+    };
+
+    assert.deepEqual(await validar("nome", "  Ana   Souza "), { status: 200, ok: true, valor: "Ana Souza" });
+    assert.equal((await validar("nome", "Ana")).motivo, "invalido");
+    assert.equal((await validar("cpf", "123.456.789-00")).motivo, "invalido");
+    assert.equal((await validar("telefone", "(11) 91234-5678")).valor, "11912345678");
+    assert.equal((await validar("endereco", "Rua")).motivo, "invalido");
+
+    // CPF que ja tem conta no Db2
+    const dados = dadosValidos();
+    assert.equal((await validar("cpf", dados.cpf)).ok, true);
+    await processarMensagem({ texto: JSON.stringify({ protocolo: crypto.randomUUID(), ...dados,
+        documento: "documentos/x.png", solicitadoEm: new Date().toISOString() }), messageId: "chat" });
+    assert.equal((await validar("cpf", dados.cpf)).motivo, "cadastrado");
+
+    // tipo de conta consultado no Cloudant
+    const tipo = await validar("tipoContaId", "3");
+    assert.equal(tipo.ok, true);
+    assert.equal(tipo.tipoConta.descricao, "Conta Corrente Plus");
+    assert.equal((await validar("tipoContaId", "99")).motivo, "inexistente");
+
+    assert.equal((await validar("senha", "x")).status, 400);
+});
+
 test("painel recusa chaves fora da pasta de documentos", async () => {
     assert.equal((await fetch(`${urlPainel}/api/arquivo?chave=../segredo`)).status, 400);
     assert.equal((await fetch(`${urlPainel}/api/arquivo?chave=documentos/nao-existe.png`)).status, 404);

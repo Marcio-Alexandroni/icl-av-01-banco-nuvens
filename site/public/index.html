@@ -12,6 +12,7 @@
     <link rel="stylesheet" href="style.css">
 
     <link rel="stylesheet" href="abertura.css">
+    <link rel="stylesheet" href="chat-demo.css">
 
 </head>
 
@@ -456,7 +457,7 @@
         <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="modal-titulo">
             <button class="modal-fechar" data-fechar aria-label="Fechar">×</button>
 
-            <!-- Etapa 1: formulario (usado quando o chatbot nao esta configurado) -->
+            <!-- Etapa 1: formulario (plano B, usado se nenhum chatbot estiver disponivel) -->
             <form id="etapa-dados" class="etapa" novalidate>
                 <span class="tag">ABERTURA DE CONTA</span>
                 <h2 id="modal-titulo">Seus dados</h2>
@@ -502,6 +503,7 @@
 
     <script src="/config.js"></script>
     <script src="abertura.js"></script>
+    <script src="chat-demo.js"></script>
 
 </body>
 

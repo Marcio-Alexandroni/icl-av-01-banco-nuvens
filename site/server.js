@@ -9,7 +9,7 @@ const cloudant = require("../src/cloudant");
 const mq = require("../src/mq");
 const cos = require("../src/cos");
 const db2 = require("../src/db2");
-const { validarCliente, TIPOS_DOCUMENTO } = require("../src/validacao");
+const { validarCliente, validarCampo, CAMPOS, TIPOS_DOCUMENTO } = require("../src/validacao");
 
 const TAMANHO_MAXIMO = 5 * 1024 * 1024; // 5 MB
 
@@ -37,6 +37,33 @@ function criarApp() {
             console.error("Erro ao listar tipos de conta:", erro.message);
             res.status(502).json({ erro: "Nao foi possivel consultar os tipos de conta" });
         }
+    });
+
+    // Chatbot de demonstracao local: valida cada resposta com as mesmas regras da abertura de conta
+    app.post("/api/chat/validar", async (req, res) => {
+        const { campo, valor } = req.body || {};
+        if (!CAMPOS.includes(campo)) return res.status(400).json({ ok: false, erro: "Campo desconhecido" });
+
+        const r = validarCampo(campo, valor);
+        if (r.erro) return res.json({ ok: false, motivo: "invalido", erro: r.erro });
+
+        try {
+            if (campo === "cpf" && await db2.cpfCadastrado(r.valor)) {
+                return res.json({ ok: false, motivo: "cadastrado", erro: "Ja existe uma conta para este CPF" });
+            }
+            if (campo === "tipoContaId") {
+                const tipo = await cloudant.buscarTipoConta(r.valor);
+                if (!tipo) return res.json({ ok: false, motivo: "inexistente", erro: "Tipo de conta inexistente" });
+                return res.json({ ok: true, valor: r.valor, tipoConta: tipo });
+            }
+        } catch (erro) {
+            // Db2/Cloudant indisponivel: a abertura de conta valida de novo antes de enviar
+            console.error(`Erro ao validar ${campo} no chatbot:`, erro.message);
+            if (campo === "tipoContaId") {
+                return res.status(502).json({ ok: false, erro: "Nao foi possivel consultar os tipos de conta" });
+            }
+        }
+        res.json({ ok: true, valor: r.valor });
     });
 
     // Abertura de conta: dados do cliente + imagem do documento de identidade (multipart/form-data)

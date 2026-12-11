@@ -163,6 +163,7 @@
     }
 
     function avisarChatbot(resultado) {
+        if (typeof api.aoConcluir === "function") api.aoConcluir(resultado);
         if (!chat) return;
         try {
             // mensagem exibida no chat (nao e enviada ao Assistant)
@@ -213,9 +214,16 @@
         document.head.appendChild(s);
     }
 
+    // ---------- integracao com o chatbot de demonstracao local (chat-demo.js) ----------
+    const api = window.BancoNuvens = { irParaDocumento, carregarTiposConta, aoConcluir: null };
+
     // ---------- eventos da pagina ----------
     document.querySelectorAll("[data-abrir-conta]").forEach((b) =>
-        b.addEventListener("click", () => (chat ? abrirChatbot() : abrirFormulario())));
+        b.addEventListener("click", () => {
+            if (chat) abrirChatbot();                                   // watsonx Assistant
+            else if (window.ChatDemo) window.ChatDemo.abrir({ novaConversa: true }); // demonstracao local
+            else abrirFormulario();                                     // plano B
+        }));
     modal.addEventListener("click", (e) => {
         if (e.target === modal || e.target.hasAttribute("data-fechar")) fecharModal();
     });

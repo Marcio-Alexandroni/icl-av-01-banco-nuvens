@@ -33,7 +33,7 @@ flowchart LR
 
 | Etapa | Onde acontece |
 |---|---|
-| 1. Cliente clica em **Abra sua conta** e conversa com o chatbot | `site/public/abertura.js` + watsonx Assistant |
+| 1. Cliente clica em **Abra sua conta** e conversa com o chatbot | `site/public/abertura.js` + watsonx Assistant (ou `site/public/chat-demo.js`, modo demonstração local) |
 | 2. Chatbot pergunta nome completo, CPF, telefone, endereço e **id do tipo de conta**. Os tipos são lidos **dinamicamente do Cloudant** | `chatbot/*.json`, [`docs/GUIA-CHATBOT.md`](docs/GUIA-CHATBOT.md) |
 | 3. Cliente confirma; o site pede a imagem do documento | `site/public/abertura.js` |
 | 4. Documento → **COS** (`documentos/<cpf>/<protocolo>.png`) | `site/server.js`, `src/cos.js` |
@@ -45,8 +45,8 @@ flowchart LR
 
 ```
 ├── site/                 site do banco (template da aula) + API de abertura de conta
-│   ├── server.js         POST /api/contas → COS + MQ · GET /api/tipos-conta (Cloudant)
-│   └── public/           index.html, abertura.js (chatbot + envio do documento), abertura.css
+│   ├── server.js         POST /api/contas → COS + MQ · GET /api/tipos-conta (Cloudant) · POST /api/chat/validar
+│   └── public/           index.html, abertura.js (chatbot + envio do documento), chat-demo.js (chatbot local), CSS
 ├── consumidor/           lê a fila MQ e grava no Db2
 ├── painel/               programa de avaliação: clientes (Db2) + arquivos (COS)
 │   ├── server.js         painel web em http://localhost:3001
@@ -188,9 +188,19 @@ Eles usam recursos próprios (`CLIENTES_TESTE`, `DEV.QUEUE.3`, `banco-nuvens-tes
 - O painel, que mostra dados pessoais, só aceita acesso da própria máquina (`127.0.0.1`).
 - O chatbot deve usar uma credencial do Cloudant **somente leitura** (*Reader*).
 
-**Sem o chatbot configurado:** se as variáveis `WA_*` ficarem vazias, o botão **Abra sua conta** abre um formulário com os mesmos campos e os mesmos tipos de conta do Cloudant. Serve como plano B na apresentação.
+**Sem o watsonx Assistant configurado:** se as variáveis `WA_*` ficarem vazias, o site usa um **chatbot de demonstração local** (`site/public/chat-demo.js`). Ele aparece com o selo **"Modo demonstração local"** e um aviso de que o watsonx Assistant não está conectado.
+- Faz a mesma conversa da ação "Abrir conta" do [guia do chatbot](docs/GUIA-CHATBOT.md): nome, CPF, telefone, endereço e tipo de conta.
+- Os tipos de conta vêm do **Cloudant**, e cada resposta é validada no servidor (`POST /api/chat/validar`) com as mesmas regras da abertura de conta. O CPF também é conferido no Db2, para avisar logo se já existe conta.
+- O botão **Confirmar e enviar documento** tem o mesmo papel do botão `confirmar_abertura` do watsonx: a partir dele, o caminho COS → MQ → consumidor → Db2 é o mesmo.
+- Quando as variáveis `WA_*` forem preenchidas, o watsonx Assistant assume e o chat local deixa de aparecer, sem mudar nada no código.
+
+Se nenhum chatbot carregar, o botão **Abra sua conta** abre um formulário com os mesmos campos (plano B).
 
 ## Prints (execução local)
+
+| Chatbot (modo demonstração local) | Protocolo no chat |
+|---|---|
+| ![Chatbot](docs/img/06-chatbot-demo.png) | ![Protocolo](docs/img/07-chatbot-demo-protocolo.png) |
 
 | Dados do cliente | Documento de identidade |
 |---|---|
@@ -206,7 +216,7 @@ Eles usam recursos próprios (`CLIENTES_TESTE`, `DEV.QUEUE.3`, `banco-nuvens-tes
 
 1. Mostrar a arquitetura (diagrama acima) e os serviços criados na IBM Cloud.
 2. Mostrar no Cloudant o banco `tipos_conta`. Se quiser provar que a leitura é dinâmica, altere um valor e mostre o chatbot exibindo o valor novo.
-3. Abrir o site → **Abra sua conta** → conversar com o chatbot → escolher o tipo de conta → confirmar.
+3. Abrir o site → **Abra sua conta** → conversar com o chatbot → escolher o tipo de conta → confirmar. Sem o watsonx Assistant, use o chatbot de demonstração local e avise que é uma simulação local; o resto da arquitetura é o mesmo.
 4. Enviar a imagem do documento → mostrar o protocolo.
 5. Mostrar o terminal do **consumidor** gravando no Db2.
 6. Abrir o **painel**: o cliente aparece com o tipo de conta e o link para o documento no COS.

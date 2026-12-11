@@ -114,4 +114,6 @@ Com isso:
 - ao enviar, o site grava a imagem no COS e manda os dados para a fila MQ;
 - o protocolo aparece no site e também como mensagem no chat.
 
-Se as variáveis `WA_*` ficarem vazias, os botões abrem um **formulário equivalente**. Ele usa os mesmos tipos de conta do Cloudant e serve como plano B na apresentação.
+Se as variáveis `WA_*` ficarem vazias, o site usa o **chatbot de demonstração local** (`site/public/chat-demo.js`), identificado como "Modo demonstração local". Ele faz a mesma conversa desta ação, com os tipos de conta do Cloudant e o mesmo botão de confirmação. Quando o watsonx Assistant for configurado, ele assume no lugar do chat local.
+
+Se nenhum chatbot carregar, os botões abrem um **formulário equivalente** (plano B).
